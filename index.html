@@ -1,0 +1,232 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#09090b" />
+  <meta name="description" content="REDEMPTION — A clean, dark-themed personal daily habit tracker." />
+
+  <!-- PWA (Progressive Web App) links so Android Chrome can install this like an app -->
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="icon" type="image/svg+xml" href="./icon.svg" />
+  <link rel="apple-touch-icon" href="./icon.svg" />
+
+  <title>REDEMPTION — Daily Habit Tracker</title>
+
+  <!-- Modern clean typography (falls back gracefully to system fonts if offline) -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap"
+    rel="stylesheet"
+  />
+
+  <!-- Our custom CSS file -->
+  <link rel="stylesheet" href="./style.css" />
+</head>
+<body>
+  <div class="app-container">
+    <!-- ==================== TOP HEADER ==================== -->
+    <header class="app-header">
+      <div class="brand">
+        <div class="brand-logo" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+            <path d="M20 6L9 17l-5-5" stroke-linecap="round" stroke-linejoin="round" />
+          </svg>
+        </div>
+        <div>
+          <h1 class="brand-title">REDEMPTION</h1>
+          <p class="brand-subtitle">Daily Habit Tracker</p>
+        </div>
+      </div>
+
+      <div class="header-actions">
+        <!-- Today's date gets filled in dynamically by JavaScript -->
+        <div id="today-date" class="date-pill">Loading date...</div>
+        <button id="open-add-modal-btn" class="btn btn-primary" type="button">
+          <span aria-hidden="true">+</span> Add Habit
+        </button>
+      </div>
+    </header>
+
+    <!-- ==================== DAILY PROGRESS HERO ==================== -->
+    <section class="card hero-card" aria-label="Today's completion progress">
+      <div class="hero-top">
+        <div>
+          <span class="section-eyebrow">TODAY'S PROGRESS</span>
+          <h2 id="hero-summary" class="hero-summary">0 of 0 habits completed</h2>
+        </div>
+        <div id="daily-percentage" class="hero-percentage">0%</div>
+      </div>
+
+      <!-- Dynamic progress bar: its width changes smoothly in JavaScript -->
+      <div class="progress-track" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+        <div id="daily-progress-fill" class="progress-fill"></div>
+      </div>
+    </section>
+
+    <!-- ==================== STATS OVERVIEW GRID ==================== -->
+    <section class="stats-grid" aria-label="Habit statistics">
+      <article class="card stat-card">
+        <span class="stat-label">Current Streak</span>
+        <strong id="stat-current-streak" class="stat-value">0 days</strong>
+        <span class="stat-hint">Consecutive active days</span>
+      </article>
+
+      <article class="card stat-card">
+        <span class="stat-label">Longest Streak</span>
+        <strong id="stat-longest-streak" class="stat-value">0 days</strong>
+        <span class="stat-hint">Personal best run</span>
+      </article>
+
+      <article class="card stat-card">
+        <span class="stat-label">Total Completed</span>
+        <strong id="stat-total-completed" class="stat-value">0</strong>
+        <span class="stat-hint">All-time habit check-ins</span>
+      </article>
+
+      <article class="card stat-card">
+        <span class="stat-label">Weekly Average</span>
+        <strong id="stat-weekly-average" class="stat-value">0%</strong>
+        <span class="stat-hint">Monday to Sunday</span>
+      </article>
+    </section>
+
+    <!-- ==================== MAIN 2-COLUMN DASHBOARD ==================== -->
+    <main class="dashboard-grid">
+      <!-- LEFT COLUMN: DAILY HABITS LIST & CATEGORY FILTER -->
+      <section class="card habits-section" aria-label="Daily habits">
+        <div class="section-header">
+          <div>
+            <h2 class="section-title">Daily Habits</h2>
+            <p class="section-subtitle">Check off habits as you complete them today</p>
+          </div>
+          <button id="toggle-group-btn" class="btn btn-ghost btn-small" type="button">
+            Group by Category
+          </button>
+        </div>
+
+        <!-- Category filter tabs rendered by JavaScript -->
+        <div id="category-filters" class="category-filters" role="tablist" aria-label="Filter by category"></div>
+
+        <!-- Habit items rendered here by JavaScript -->
+        <ul id="habit-list" class="habit-list"></ul>
+
+        <!-- Shown when there are no habits in the selected category -->
+        <div id="empty-habits-state" class="empty-state hidden">
+          <p>No habits in this category yet.</p>
+          <button id="empty-add-btn" class="btn btn-secondary" type="button">
+            + Create a Habit
+          </button>
+        </div>
+      </section>
+
+      <!-- RIGHT COLUMN: WEEKLY PROGRESS & HISTORY CALENDAR -->
+      <aside class="insights-column">
+        <!-- WEEKLY PROGRESS (MONDAY TO SUNDAY) -->
+        <section class="card weekly-section" aria-label="Weekly progress">
+          <div class="section-header">
+            <div>
+              <h2 class="section-title">Weekly Progress</h2>
+              <p id="week-range-label" class="section-subtitle">Mon – Sun</p>
+            </div>
+          </div>
+          <div id="weekly-chart" class="weekly-chart"></div>
+        </section>
+
+        <!-- COMPLETION HISTORY CALENDAR -->
+        <section class="card calendar-section" aria-label="Completion calendar">
+          <div class="calendar-header">
+            <div>
+              <h2 id="calendar-month-label" class="section-title">Month Year</h2>
+              <p class="section-subtitle">Click any day to inspect its record</p>
+            </div>
+            <div class="calendar-nav">
+              <button id="prev-month-btn" class="icon-btn" type="button" aria-label="Previous month">
+                &lsaquo;
+              </button>
+              <button id="today-month-btn" class="btn btn-ghost btn-small" type="button">
+                Today
+              </button>
+              <button id="next-month-btn" class="icon-btn" type="button" aria-label="Next month">
+                &rsaquo;
+              </button>
+            </div>
+          </div>
+
+          <div class="calendar-weekdays" aria-hidden="true">
+            <span>Mon</span>
+            <span>Tue</span>
+            <span>Wed</span>
+            <span>Thu</span>
+            <span>Fri</span>
+            <span>Sat</span>
+            <span>Sun</span>
+          </div>
+
+          <!-- Calendar day squares rendered by JavaScript -->
+          <div id="calendar-grid" class="calendar-grid"></div>
+
+          <!-- Legend + Selected day detail -->
+          <div class="calendar-footer">
+            <div class="calendar-legend">
+              <span>Less</span>
+              <span class="legend-dot level-0" title="0%"></span>
+              <span class="legend-dot level-1" title="1–49%"></span>
+              <span class="legend-dot level-2" title="50–99%"></span>
+              <span class="legend-dot level-3" title="100%"></span>
+              <span>100%</span>
+            </div>
+
+            <div id="calendar-day-detail" class="day-detail">
+              Select a date to view completion history.
+            </div>
+          </div>
+        </section>
+      </aside>
+    </main>
+  </div>
+
+  <!-- ==================== ADD / EDIT HABIT MODAL ==================== -->
+  <div id="habit-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h2 id="modal-title" class="section-title">Add New Habit</h2>
+        <button id="close-modal-btn" class="icon-btn" type="button" aria-label="Close modal">
+          &times;
+        </button>
+      </div>
+
+      <form id="habit-form" class="modal-form">
+        <!-- Hidden input stores the habit ID when editing an existing habit -->
+        <input type="hidden" id="habit-id-input" />
+
+        <div class="form-group">
+          <label for="habit-name-input">Habit Name</label>
+          <input
+            type="text"
+            id="habit-name-input"
+            placeholder="e.g., Read 20 pages, 30m workout..."
+            maxlength="60"
+            required
+            autocomplete="off"
+          />
+        </div>
+
+        <div class="form-group">
+          <label for="habit-category-input">Category</label>
+          <select id="habit-category-input" required></select>
+        </div>
+
+        <div class="modal-actions">
+          <button id="cancel-modal-btn" class="btn btn-ghost" type="button">Cancel</button>
+          <button id="save-habit-btn" class="btn btn-primary" type="submit">Save Habit</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Our JavaScript file (placed at the bottom so HTML loads first) -->
+  <script src="./app.js"></script>
+</body>
+</html>
